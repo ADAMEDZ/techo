@@ -1,0 +1,508 @@
+python3 << 'PYEOF'
+import json
+
+with open("/home/claude/emotions.json") as f:
+    emotions = json.load(f)
+emotions_js = json.dumps(emotions)
+
+html = open("/mnt/user-data/outputs/techo_v1.html").read() if False else None
+
+# Build full file
+content = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TECHO</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root{{--bg:#070b14;--surface:#0d1220;--surface2:#111827;--border:#1e293b;--accent:#00e5ff;--accent2:#7c3aed;--accent3:#f43f5e;--text:#e2e8f0;--text-dim:#475569;--glow:rgba(0,229,255,0.35);}}
+*{{margin:0;padding:0;box-sizing:border-box;}}html,body{{height:100%;overflow:hidden;}}
+body{{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;display:flex;flex-direction:column;height:100vh;}}
+body::before{{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}}
+header{{position:relative;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:rgba(7,11,20,0.97);border-bottom:1px solid var(--border);}}
+.hdr-logo{{font-family:'Orbitron',sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}}
+.hdr-sub{{font-size:0.55rem;color:var(--text-dim);letter-spacing:2px;margin-top:1px;}}
+.hdr-right{{margin-left:auto;display:flex;align-items:center;gap:8px;}}
+.dot{{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:blink-dot 2s infinite;}}
+@keyframes blink-dot{{0%,100%{{opacity:1}}50%{{opacity:0.3}}}}
+.dot-txt{{font-size:0.6rem;color:var(--accent);letter-spacing:1px;}}
+#mem-ind{{font-size:0.58rem;color:var(--text-dim);letter-spacing:1px;padding:3px 10px;border:1px solid var(--border);border-radius:20px;}}
+#mem-ind.has{{color:var(--accent2);border-color:var(--accent2);}}
+.layout{{display:flex;flex:1;overflow:hidden;position:relative;z-index:1;}}
+.sidebar{{width:240px;min-width:240px;display:flex;flex-direction:column;align-items:center;padding:20px 14px;gap:12px;border-right:1px solid var(--border);background:rgba(7,11,20,0.7);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}}
+.av-wrap{{position:relative;width:190px;height:190px;}}
+.ring1{{position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3)) border-box;-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:destination-out;mask-composite:exclude;animation:spin 6s linear infinite;}}
+.ring2{{position:absolute;inset:-11px;border-radius:50%;border:1px solid rgba(0,229,255,0.12);animation:spin 10s linear infinite reverse;}}
+@keyframes spin{{to{{transform:rotate(360deg)}}}}
+.img-box{{width:190px;height:190px;border-radius:50%;overflow:hidden;background:var(--surface2);position:relative;}}
+#face{{width:100%;height:100%;object-fit:cover;transition:opacity 0.15s;}}
+.glitch-over{{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;}}
+.is-glitching .glitch-over{{animation:glitch 0.25s steps(1) infinite;opacity:1;background:rgba(0,229,255,0.12);}}
+@keyframes glitch{{0%{{clip-path:inset(0 0 90% 0);transform:translateX(-4px)}}25%{{clip-path:inset(30% 0 50% 0);transform:translateX(4px)}}50%{{clip-path:inset(70% 0 10% 0);transform:translateX(-3px)}}75%{{clip-path:inset(15% 0 70% 0);transform:translateX(3px)}}100%{{clip-path:inset(0 0 90% 0);transform:translateX(0)}}}}
+.mic-ring{{position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--accent3);opacity:0;animation:mPulse 1s infinite;}}
+@keyframes mPulse{{0%,100%{{transform:scale(1);opacity:0.6}}50%{{transform:scale(1.04);opacity:1}}}}
+.is-listening .mic-ring{{opacity:1;}}
+.spk-ring{{position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:sPulse 0.6s infinite alternate;}}
+@keyframes sPulse{{0%{{transform:scale(1);opacity:0.3}}100%{{transform:scale(1.06);opacity:0.9}}}}
+.is-speaking .spk-ring{{opacity:1;}}
+.av-name{{font-family:'Orbitron',sans-serif;font-weight:900;font-size:1.6rem;letter-spacing:6px;color:var(--accent);text-shadow:0 0 20px var(--glow);}}
+.etag{{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:0.65rem;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase;}}
+.plabel{{font-size:0.58rem;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;align-self:flex-start;margin-top:4px;}}
+.qgrid{{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}}
+.qb{{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 3px;font-size:0.52rem;color:var(--text-dim);cursor:pointer;text-align:center;transition:all 0.2s;text-transform:uppercase;font-family:'Space Mono',monospace;}}
+.qb:hover{{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,0.05);}}
+.qb.active{{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,0.1);box-shadow:0 0 8px var(--glow);}}
+/* MODAL */
+.modal-ov{{display:flex;position:fixed;inset:0;z-index:100;background:rgba(7,11,20,0.95);backdrop-filter:blur(8px);align-items:center;justify-content:center;}}
+.modal-box{{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:30px;max-width:440px;width:90%;display:flex;flex-direction:column;gap:14px;}}
+.modal-box h2{{font-family:'Orbitron',sans-serif;font-size:0.95rem;color:var(--accent);letter-spacing:3px;}}
+.modal-box p{{font-size:0.7rem;color:var(--text-dim);line-height:1.7;}}
+.modal-box a{{color:var(--accent);}}
+.minput{{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:0.8rem;outline:none;width:100%;transition:border-color 0.2s;}}
+.minput:focus{{border-color:var(--accent);}}
+.mbtn{{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:8px;padding:11px;color:#fff;font-family:'Orbitron',sans-serif;font-size:0.72rem;letter-spacing:2px;cursor:pointer;}}
+.mbtn.skip{{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:'Space Mono',monospace;font-size:0.68rem;letter-spacing:1px;}}
+.mnote{{font-size:0.6rem;color:var(--text-dim);text-align:center;}}
+.badge{{display:inline-block;padding:2px 8px;border-radius:10px;font-size:0.58rem;letter-spacing:1px;font-weight:bold;margin-left:6px;}}
+.bf{{background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid var(--accent);}}
+.bo{{background:rgba(124,58,237,0.1);color:var(--accent2);border:1px solid var(--accent2);}}
+/* TTS panel */
+.ttpanel{{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;}}
+.ttpanel .ptitle{{font-size:0.58rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase;}}
+.mode-tabs{{display:flex;gap:4px;}}
+.mtab{{flex:1;padding:5px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text-dim);font-family:'Space Mono',monospace;font-size:0.52rem;cursor:pointer;text-align:center;transition:all 0.2s;}}
+.mtab.active{{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,0.08);}}
+.tsect{{display:flex;flex-direction:column;gap:8px;}}
+.trow{{display:flex;align-items:center;gap:8px;}}
+.tlabel{{font-size:0.58rem;color:var(--text-dim);min-width:52px;}}
+.tslider{{flex:1;accent-color:var(--accent);cursor:pointer;height:3px;}}
+.tval{{font-size:0.58rem;color:var(--accent);min-width:28px;text-align:right;}}
+.vsel{{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 8px;color:var(--text);font-family:'Space Mono',monospace;font-size:0.58rem;outline:none;cursor:pointer;}}
+.vsel:focus{{border-color:var(--accent);}}
+.estatus{{font-size:0.58rem;padding:4px 8px;border-radius:5px;text-align:center;}}
+.estatus.ok{{color:#22c55e;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);}}
+.estatus.err{{color:var(--accent3);background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.2);}}
+.estatus.idle{{color:var(--text-dim);background:var(--surface);border:1px solid var(--border);}}
+/* Memory */
+.mempanel{{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;}}
+.mempanel .ptitle{{font-size:0.58rem;letter-spacing:2px;color:var(--accent2);text-transform:uppercase;}}
+.mfacts{{display:flex;flex-direction:column;gap:5px;max-height:110px;overflow-y:auto;scrollbar-width:thin;}}
+.mfact{{font-size:0.6rem;color:var(--text-dim);line-height:1.4;padding:4px 6px;background:rgba(124,58,237,0.08);border-left:2px solid var(--accent2);border-radius:2px;}}
+.mfact.empty{{opacity:0.5;font-style:italic;border-left-color:var(--border);}}
+.mp-acts{{display:flex;gap:5px;}}
+.mp-btn{{flex:1;background:transparent;border:1px solid var(--border);border-radius:6px;padding:5px;font-size:0.55rem;color:var(--text-dim);cursor:pointer;font-family:'Space Mono',monospace;transition:all 0.2s;}}
+.mp-btn:hover{{border-color:var(--accent3);color:var(--accent3);}}
+.mp-btn.p{{border-color:var(--accent2);color:var(--accent2);}}
+.mp-btn.p:hover{{background:rgba(124,58,237,0.1);}}
+/* Sessions */
+.stabs{{width:100%;display:flex;flex-direction:column;gap:4px;max-height:90px;overflow-y:auto;scrollbar-width:thin;}}
+.stab{{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all 0.2s;gap:6px;}}
+.stab:hover{{border-color:var(--accent);}}
+.stab.active{{border-color:var(--accent);background:rgba(0,229,255,0.05);}}
+.stab-t{{font-size:0.58rem;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}}
+.stab.active .stab-t{{color:var(--accent);}}
+.stab-d{{font-size:0.7rem;color:var(--text-dim);background:none;border:none;cursor:pointer;padding:0 2px;}}
+.stab-d:hover{{color:var(--accent3);}}
+/* Chat */
+.chat-panel{{flex:1;display:flex;flex-direction:column;overflow:hidden;}}
+#sbar{{font-size:0.6rem;letter-spacing:1px;text-align:center;height:16px;padding-top:2px;transition:opacity 0.3s;opacity:0;}}
+#sbar.show{{opacity:1;}}
+#sbar.mic{{color:var(--accent3);}}
+#sbar.spk{{color:var(--accent);}}
+#messages{{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}}
+#messages::-webkit-scrollbar{{width:3px;}}
+#messages::-webkit-scrollbar-thumb{{background:var(--border);border-radius:2px;}}
+.sdiv{{text-align:center;font-size:0.58rem;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;display:flex;align-items:center;gap:10px;opacity:0.6;}}
+.sdiv::before,.sdiv::after{{content:'';flex:1;height:1px;background:var(--border);}}
+.welcome{{text-align:center;padding:40px 20px;color:var(--text-dim);animation:fadeIn 1s ease;}}
+@keyframes fadeIn{{from{{opacity:0;transform:translateY(10px)}}to{{opacity:1;transform:translateY(0)}}}}
+.welcome h2{{font-family:'Orbitron',sans-serif;font-size:0.9rem;color:var(--accent);letter-spacing:3px;margin-bottom:10px;}}
+.welcome p{{font-size:0.72rem;line-height:1.9;}}
+.hint{{display:inline-block;margin-top:14px;padding:7px 16px;border:1px solid var(--border);border-radius:20px;font-size:0.6rem;color:var(--text-dim);letter-spacing:1px;}}
+.msg{{display:flex;gap:10px;animation:msgIn 0.25s ease;}}
+@keyframes msgIn{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:translateY(0)}}}}
+.msg.user{{flex-direction:row-reverse;align-self:flex-end;max-width:75%;}}
+.msg.bot{{align-self:flex-start;max-width:80%;}}
+.msg-av{{width:34px;height:34px;border-radius:50%;flex-shrink:0;background:var(--surface2);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:var(--text-dim);}}
+.msg-av img{{width:100%;height:100%;object-fit:cover;}}
+.msg-col{{display:flex;flex-direction:column;gap:3px;}}
+.msg.user .msg-col{{align-items:flex-end;}}
+.bubble{{padding:11px 15px;border-radius:14px;font-size:0.82rem;line-height:1.65;word-break:break-word;white-space:pre-wrap;}}
+.msg.bot .bubble{{background:var(--surface2);border:1px solid var(--border);border-top-left-radius:3px;color:var(--text);}}
+.msg.user .bubble{{background:linear-gradient(135deg,var(--accent2),#4f23a8);border-top-right-radius:3px;color:#fff;}}
+.msg-meta{{display:flex;align-items:center;gap:4px;}}
+.msg-time{{font-size:0.58rem;color:var(--text-dim);padding:0 3px;}}
+.rbtn{{background:none;border:none;cursor:pointer;font-size:0.7rem;color:var(--text-dim);padding:0 4px;transition:color 0.2s;}}
+.rbtn:hover{{color:var(--accent);}}
+.typing{{display:flex;gap:5px;align-items:center;padding:4px 0;}}
+.tdot{{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:tdot 1.2s infinite;}}
+.tdot:nth-child(2){{animation-delay:.2s;}}.tdot:nth-child(3){{animation-delay:.4s;}}
+@keyframes tdot{{0%,60%,100%{{transform:translateY(0)}}30%{{transform:translateY(-6px)}}}}
+.ibar{{padding:12px 16px;border-top:1px solid var(--border);background:rgba(7,11,20,0.95);display:flex;gap:10px;align-items:flex-end;}}
+#inp{{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:11px 15px;color:var(--text);font-family:'Space Mono',monospace;font-size:0.82rem;resize:none;outline:none;min-height:46px;max-height:110px;transition:border-color 0.2s,box-shadow 0.2s;scrollbar-width:thin;}}
+#inp:focus{{border-color:var(--accent);box-shadow:0 0 12px rgba(0,229,255,0.12);}}
+#inp::placeholder{{color:var(--text-dim);}}
+#micbtn{{width:46px;height:46px;border-radius:11px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}}
+#micbtn:hover{{border-color:var(--accent3);color:var(--accent3);}}
+#micbtn.rec{{background:rgba(244,63,94,0.15);border-color:var(--accent3);color:var(--accent3);animation:mBtn 1s infinite;}}
+@keyframes mBtn{{0%,100%{{box-shadow:0 0 12px rgba(244,63,94,0.3)}}50%{{box-shadow:0 0 24px rgba(244,63,94,0.7)}}}}
+#stopbtn{{width:46px;height:46px;border-radius:11px;border:1px solid var(--accent);background:rgba(0,229,255,0.08);color:var(--accent);font-size:1rem;cursor:pointer;display:none;align-items:center;justify-content:center;flex-shrink:0;animation:sBtn 1s infinite;}}
+#stopbtn.show{{display:flex;}}
+@keyframes sBtn{{0%,100%{{box-shadow:0 0 8px rgba(0,229,255,0.2)}}50%{{box-shadow:0 0 20px rgba(0,229,255,0.5)}}}}
+#sendbtn{{width:46px;height:46px;border-radius:11px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.15s,box-shadow 0.15s;flex-shrink:0;}}
+#sendbtn:hover{{transform:scale(1.06);box-shadow:0 0 16px var(--glow);}}
+#sendbtn:active{{transform:scale(0.94);}}
+#sendbtn:disabled{{opacity:0.45;cursor:not-allowed;transform:none;box-shadow:none;}}
+.toast{{position:fixed;bottom:80px;right:20px;z-index:50;background:rgba(124,58,237,0.15);border:1px solid var(--accent2);border-radius:10px;padding:8px 14px;font-size:0.65rem;color:var(--accent2);letter-spacing:1px;animation:tIn 0.3s ease,tOut 0.3s ease 2.7s forwards;pointer-events:none;}}
+@keyframes tIn{{from{{opacity:0;transform:translateY(10px)}}to{{opacity:1;transform:translateY(0)}}}}
+@keyframes tOut{{to{{opacity:0;transform:translateY(10px)}}}}
+@media(max-width:580px){{.sidebar{{display:none;}}}}
+</style>
+</head>
+<body>
+
+<!-- GROQ MODAL -->
+<div class="modal-ov" id="groq-modal">
+  <div class="modal-box">
+    <h2>// GROQ API KEY //<span class="badge bf">FREE</span></h2>
+    <p>Techo's brain runs on <strong style="color:var(--text)">Groq</strong> — free, fast, no credit card.<br/>
+    Get your key at <a href="https://console.groq.com" target="_blank">console.groq.com</a> → API Keys → Create.</p>
+    <input class="minput" id="groq-inp" type="password" placeholder="gsk_..."/>
+    <button class="mbtn" onclick="saveGroqKey()">INITIALIZE TECHO</button>
+    <p class="mnote">Stored locally in your browser only.</p>
+  </div>
+</div>
+
+<!-- ELEVENLABS MODAL -->
+<div class="modal-ov" id="eleven-modal" style="display:none">
+  <div class="modal-box">
+    <h2>// ELEVENLABS VOICE //<span class="badge bo">OPTIONAL</span></h2>
+    <p>Get Techo a <strong style="color:var(--text)">real human-like voice</strong> — far better than browser TTS.<br/>
+    Free tier: <strong style="color:var(--accent)">10 min/month</strong>, no credit card required.<br/>
+    Get key at <a href="https://elevenlabs.io" target="_blank">elevenlabs.io</a> → Profile → API Key.</p>
+    <input class="minput" id="eleven-inp" type="password" placeholder="ElevenLabs API key..."/>
+    <div id="el-load" class="estatus idle" style="display:none">Loading voices...</div>
+    <select class="vsel" id="el-voices-setup" style="display:none"></select>
+    <button class="mbtn" id="el-connect-btn" onclick="connectElevenLabs()">CONNECT & LOAD VOICES</button>
+    <button class="mbtn skip" onclick="skipEleven()">Skip — use browser voice instead</button>
+    <p class="mnote">Works without this. Just sounds much better with it.</p>
+  </div>
+</div>
+
+<header>
+  <div><div class="hdr-logo">TECHO</div><div class="hdr-sub">AI ENTITY · CURIOUS · CHAOTIC · BUILDER</div></div>
+  <div class="hdr-right">
+    <span id="mem-ind">🧠 0 memories</span>
+    <div class="dot"></div><span class="dot-txt">ONLINE</span>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="av-wrap" id="av-wrap">
+      <div class="ring2"></div><div class="ring1"></div>
+      <div class="mic-ring"></div><div class="spk-ring"></div>
+      <div class="img-box">
+        <img id="face" src="" alt="TECHO"/>
+        <div class="glitch-over"></div>
+      </div>
+    </div>
+    <div class="av-name">TECHO</div>
+    <div class="etag"><span>●</span><span id="elabel">IDLE</span></div>
+
+    <div class="plabel">— Voice —</div>
+    <div class="ttpanel">
+      <div class="ptitle">🔊 Voice engine</div>
+      <div class="mode-tabs">
+        <button class="mtab" id="tab-el" onclick="setTTSMode('eleven')">ElevenLabs</button>
+        <button class="mtab active" id="tab-br" onclick="setTTSMode('browser')">Browser</button>
+      </div>
+      <div class="tsect" id="el-sect" style="display:none">
+        <div id="el-sbar" class="estatus idle">Not connected</div>
+        <select class="vsel" id="el-vsel" onchange="selElVoice=this.value;localStorage.setItem('techo_el_voice',this.value)"></select>
+        <div class="trow"><span class="tlabel">Stability</span><input type="range" class="tslider" id="el-stab" min="0" max="1" step="0.05" value="0.5" oninput="document.getElementById('el-sv').textContent=this.value"/><span class="tval" id="el-sv">0.5</span></div>
+        <div class="trow"><span class="tlabel">Clarity</span><input type="range" class="tslider" id="el-clar" min="0" max="1" step="0.05" value="0.75" oninput="document.getElementById('el-cv').textContent=this.value"/><span class="tval" id="el-cv">0.75</span></div>
+        <button class="mp-btn" onclick="document.getElementById('eleven-modal').style.display='flex'" style="width:100%;padding:6px;margin-top:2px">⚙ Reconnect</button>
+      </div>
+      <div class="tsect" id="br-sect">
+        <select class="vsel" id="br-vsel" onchange="setBrVoice(this.value)"><option>Loading...</option></select>
+        <div class="trow"><span class="tlabel">Rate</span><input type="range" class="tslider" min="0.5" max="1.8" step="0.05" value="1.0" oninput="ttsRate=+this.value;this.nextElementSibling.textContent=this.value"/><span class="tval">1.0</span></div>
+        <div class="trow"><span class="tlabel">Pitch</span><input type="range" class="tslider" min="0.5" max="2.0" step="0.05" value="1.1" oninput="ttsPitch=+this.value;this.nextElementSibling.textContent=this.value"/><span class="tval">1.1</span></div>
+      </div>
+    </div>
+
+    <div class="plabel">— Long-term memory —</div>
+    <div class="mempanel">
+      <div class="ptitle">🧠 What Techo knows</div>
+      <div class="mfacts" id="mfacts"><div class="mfact empty">No memories yet...</div></div>
+      <div class="mp-acts">
+        <button class="mp-btn p" onclick="extractNow()">⚡ Extract</button>
+        <button class="mp-btn" onclick="clearMem()">🗑 Clear</button>
+      </div>
+    </div>
+
+    <div class="plabel">— Sessions —</div>
+    <div class="stabs" id="stabs"></div>
+    <button class="qb" style="width:100%;padding:8px;margin-top:2px" onclick="newSession()">＋ New session</button>
+
+    <div class="plabel">— Emotion states —</div>
+    <div class="qgrid" id="qgrid"></div>
+
+    <div class="plabel" style="margin-top:4px">— Settings —</div>
+    <button class="qb" style="width:100%;padding:7px;margin-bottom:2px" onclick="resetGroq()">⚙ Groq key</button>
+    <button class="qb" style="width:100%;padding:7px" onclick="document.getElementById('eleven-modal').style.display='flex'">🔊 ElevenLabs key</button>
+  </div>
+
+  <div class="chat-panel">
+    <div id="sbar"></div>
+    <div id="messages">
+      <div class="welcome">
+        <h2>// TECHO ONLINE //</h2>
+        <p>Hey! Ready to build something, break something,<br/>or just talk about whatever's interesting right now?</p>
+        <div class="hint">🎙 mic · ⌨ type · 🔊 voice enabled</div>
+      </div>
+    </div>
+    <div class="ibar">
+      <textarea id="inp" placeholder="Say something..." rows="1"></textarea>
+      <button id="micbtn">🎙</button>
+      <button id="stopbtn" onclick="stopSpeak()">⏹</button>
+      <button id="sendbtn">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const E={emotions_js};
+const EMAP={{"haha|lol|funny|joke|laugh|hilarious":"laughing","love|heart|amazing|beautiful|adore":"love","wow|no way|seriously|omg":"aha","great|awesome|perfect|yay|wonderful":"very_happy","curious|interesting|tell me|explain|how":"glancing","sad|unfortunate|miss|lonely":"disappointed","angry|mad|hate|ugh":"frustrated","boring|meh|whatever|bored":"bored","nervous|worried|scared|anxious|stress":"anxious","error|broken|fail|crash|bug|wrong":"error","tired|sleepy|exhausted|drained":"exhausted","panic|emergency|urgent|oh no|disaster":"panic","embarrassed|oops|awkward":"embarrassed","think|maybe|analyze|calculate|solve":"processing","idea|eureka|figured|solution":"aha","doubt|skeptic|not sure|really":"doubtful","challenge|difficult|hard|complex|dare":"challenge","focus|work|study|serious|task|project|build":"focused","secret|hehe|sneaky|trick":"mischievous","glitch|hack|matrix|override|corrupt":"glitching","cool|nice|good|sure":"smug"}};
+function detEmo(t){{t=t.toLowerCase();for(const[p,e]of Object.entries(EMAP))if(new RegExp(p).test(t))return e;return null;}}
+
+// Keys
+let GROQ_KEY=localStorage.getItem("techo_groq")||"";
+let EL_KEY=localStorage.getItem("techo_el")||"";
+let selElVoice=localStorage.getItem("techo_el_voice")||"";
+
+function saveGroqKey(){{const k=document.getElementById("groq-inp").value.trim();if(!k.startsWith("gsk_")){{alert("Should start with gsk_");return;}}GROQ_KEY=k;localStorage.setItem("techo_groq",k);document.getElementById("groq-modal").style.display="none";if(!EL_KEY)document.getElementById("eleven-modal").style.display="flex";}}
+function resetGroq(){{localStorage.removeItem("techo_groq");GROQ_KEY="";document.getElementById("groq-inp").value="";document.getElementById("groq-modal").style.display="flex";}}
+function skipEleven(){{document.getElementById("eleven-modal").style.display="none";setTTSMode("browser");}}
+
+async function connectElevenLabs(){{
+  const k=document.getElementById("eleven-inp").value.trim();if(!k){{alert("Enter API key");return;}}
+  const el=document.getElementById("el-load");el.style.display="block";el.className="estatus idle";el.textContent="Loading voices...";
+  try{{
+    const r=await fetch("https://api.elevenlabs.io/v1/voices",{{headers:{{"xi-api-key":k}}}});
+    if(!r.ok)throw new Error("Invalid key");
+    const d=await r.json();EL_KEY=k;localStorage.setItem("techo_el",k);
+    const s=document.getElementById("el-voices-setup");s.innerHTML="";s.style.display="block";
+    d.voices.forEach(v=>{{const o=document.createElement("option");o.value=v.voice_id;o.textContent=v.name;s.appendChild(o);}});
+    const pref=["Adam","Josh","Antoni","Charlie","James","Liam"];
+    for(const p of pref){{const f=d.voices.find(v=>v.name===p);if(f){{s.value=f.voice_id;selElVoice=f.voice_id;break;}}}}
+    if(!selElVoice&&d.voices.length){{selElVoice=d.voices[0].voice_id;s.value=selElVoice;}}
+    localStorage.setItem("techo_el_voice",selElVoice);
+    el.className="estatus ok";el.textContent="✓ "+d.voices.length+" voices loaded";
+    document.getElementById("el-connect-btn").textContent="✓ CONNECTED";
+    setTimeout(()=>{{document.getElementById("eleven-modal").style.display="none";setTTSMode("eleven");populateElSidebar(d.voices);}},700);
+  }}catch(e){{el.className="estatus err";el.textContent="✗ "+e.message;}}
+}}
+
+function populateElSidebar(voices){{
+  const s=document.getElementById("el-vsel");s.innerHTML="";
+  voices.forEach(v=>{{const o=document.createElement("option");o.value=v.voice_id;o.textContent=v.name;if(v.voice_id===selElVoice)o.selected=true;s.appendChild(o);}});
+  s.onchange=()=>{{selElVoice=s.value;localStorage.setItem("techo_el_voice",s.value);}};
+}}
+
+async function restoreElVoices(){{
+  if(!EL_KEY)return;
+  try{{const r=await fetch("https://api.elevenlabs.io/v1/voices",{{headers:{{"xi-api-key":EL_KEY}}}});if(!r.ok)return;const d=await r.json();populateElSidebar(d.voices);document.getElementById("el-sbar").className="estatus ok";document.getElementById("el-sbar").textContent="✓ Connected"}}catch{{document.getElementById("el-sbar").className="estatus err";document.getElementById("el-sbar").textContent="✗ Reconnect needed";}}
+}}
+
+// TTS
+let ttsMode=localStorage.getItem("techo_tts_mode")||"browser";
+let ttsRate=1.0,ttsPitch=1.1,selBrVoice=null,isSpeaking=false,curAudio=null,ttsEnabled=true;
+
+function setTTSMode(m){{ttsMode=m;localStorage.setItem("techo_tts_mode",m);document.getElementById("tab-el").classList.toggle("active",m==="eleven");document.getElementById("tab-br").classList.toggle("active",m==="browser");document.getElementById("el-sect").style.display=m==="eleven"?"flex":"none";document.getElementById("br-sect").style.display=m==="browser"?"flex":"none";if(m==="eleven"&&!EL_KEY)document.getElementById("eleven-modal").style.display="flex";}}
+
+function loadBrVoices(){{const vs=speechSynthesis.getVoices();if(!vs.length)return;const s=document.getElementById("br-vsel");s.innerHTML="";const en=vs.filter(v=>v.lang.startsWith("en")),rest=vs.filter(v=>!v.lang.startsWith("en"));[...en,...rest].forEach(v=>{{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";s.appendChild(o);}});const pref=["Google UK English Male","Microsoft David","en-GB","en-US"];for(const p of pref){{const f=vs.find(v=>v.name.includes(p)||v.lang===p);if(f){{s.value=f.name;selBrVoice=f;break;}}}}if(!selBrVoice&&en.length){{selBrVoice=en[0];s.value=en[0].name;}}}}
+function setBrVoice(n){{selBrVoice=speechSynthesis.getVoices().find(v=>v.name===n)||null;}}
+speechSynthesis.onvoiceschanged=loadBrVoices;loadBrVoices();
+
+function cleanText(t){{return t.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\*(.+?)\*/g,"$1").replace(/`(.+?)`/g,"$1").replace(/#+\s/g,"").trim();}}
+
+function speakBr(text){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(selBrVoice)u.voice=selBrVoice;u.rate=ttsRate;u.pitch=ttsPitch;u.volume=1;u.onstart=onSpkStart;u.onend=u.onerror=onSpkEnd;speechSynthesis.speak(u);}}
+
+async function speakEl(text){{
+  if(!EL_KEY||!selElVoice){{speakBr(text);return;}}
+  try{{
+    showStatus("🔊 Generating...","spk");
+    const stab=+document.getElementById("el-stab").value,sim=+document.getElementById("el-clar").value;
+    const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${{selElVoice}}`,{{method:"POST",headers:{{"Content-Type":"application/json","xi-api-key":EL_KEY}},body:JSON.stringify({{text,model_id:"eleven_multilingual_v2",voice_settings:{{stability:stab,similarity_boost:sim,style:0.3,use_speaker_boost:true}}}})}});
+    if(!r.ok)throw new Error("ElevenLabs "+r.status);
+    const blob=await r.blob(),url=URL.createObjectURL(blob);
+    if(curAudio){{curAudio.pause();URL.revokeObjectURL(curAudio.src);}}
+    curAudio=new Audio(url);
+    curAudio.onplay=onSpkStart;
+    curAudio.onended=curAudio.onerror=()=>{{onSpkEnd();URL.revokeObjectURL(url);curAudio=null;}};
+    curAudio.play();
+  }}catch(e){{console.warn("EL failed, fallback:",e);speakBr(text);}}
+}}
+
+function speak(text){{const c=cleanText(text);if(ttsMode==="eleven"&&EL_KEY)speakEl(c);else speakBr(c);}}
+function stopSpeak(){{speechSynthesis.cancel();if(curAudio){{curAudio.pause();curAudio=null;}}onSpkEnd();}}
+function onSpkStart(){{isSpeaking=true;document.getElementById("av-wrap").classList.add("is-speaking");document.getElementById("stopbtn").classList.add("show");showStatus("🔊 Speaking...","spk");}}
+function onSpkEnd(){{isSpeaking=false;document.getElementById("av-wrap").classList.remove("is-speaking");document.getElementById("stopbtn").classList.remove("show");hideStatus();if(curEmo!=="glitching")setEmo("listening");}}
+
+// Status
+function showStatus(m,t=""){{const e=document.getElementById("sbar");e.textContent=m;e.className="show "+t;}}
+function hideStatus(){{document.getElementById("sbar").classList.remove("show");}}
+
+// Memory
+const MAX_CTX=20,EXTRACT_N=6;
+function loadMem(){{try{{return JSON.parse(localStorage.getItem("techo_mem")||"[]");}}catch{{return[];}}}}
+function saveMem(f){{localStorage.setItem("techo_mem",JSON.stringify(f));renderMem(f);updateMemInd(f);}}
+function clearMem(){{if(!confirm("Clear all memories?"))return;localStorage.removeItem("techo_mem");renderMem([]);updateMemInd([]);showToast("🧠 Memory cleared.");}}
+function renderMem(facts){{const el=document.getElementById("mfacts");el.innerHTML="";if(!facts.length){{el.innerHTML='<div class="mfact empty">No memories yet...</div>';return;}}facts.forEach(f=>{{const d=document.createElement("div");d.className="mfact";d.textContent=f;el.appendChild(d);}});}}
+function updateMemInd(f){{const e=document.getElementById("mem-ind");e.textContent=`🧠 ${{f.length}} ${{f.length===1?"memory":"memories"}}`;e.classList.toggle("has",f.length>0);}}
+async function extractMem(slice){{
+  if(!GROQ_KEY)return;const existing=loadMem();
+  const prompt=`Memory extractor for AI named Techo. Extract ONLY concrete facts about the USER from this conversation. Return ONLY a JSON array of short English fact strings (max 12 words). Max 5 new facts. If nothing notable return []. Existing: ${{JSON.stringify(existing)}} Conversation: ${{slice.map(m=>m.role+": "+m.content).join("\\n")}}`;
+  try{{const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{{method:"POST",headers:{{"Content-Type":"application/json","Authorization":`Bearer ${{GROQ_KEY}}`}},body:JSON.stringify({{model:"llama-3.3-70b-versatile",max_tokens:300,temperature:0.2,messages:[{{role:"user",content:prompt}}]}})}});const d=await r.json();const t=d.choices[0].message.content.trim().replace(/```json|```/g,"").trim();const nf=JSON.parse(t);if(Array.isArray(nf)&&nf.length>0){{const m=[...new Set([...existing,...nf])].slice(0,30);saveMem(m);showToast(`🧠 +${{nf.length}} new ${{nf.length===1?"memory":"memories"}}`);}}}}catch(e){{console.warn("Mem extract fail:",e);}}
+}}
+async function extractNow(){{if(!history.length){{showToast("Nothing yet.");return;}}showToast("⚡ Extracting...");await extractMem(history.slice(-16));}}
+function showToast(m){{const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}}
+
+// Sessions
+let sessions=[],curSessId=null;
+function loadSess(){{try{{return JSON.parse(localStorage.getItem("techo_sessions")||"[]");}}catch{{return[];}}}}
+function saveSess(){{localStorage.setItem("techo_sessions",JSON.stringify(sessions));}}
+function newSession(){{saveCurSess();const id=Date.now().toString();const s={{id,title:"Session "+new Date().toLocaleDateString([],{{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}}),messages:[],createdAt:Date.now()}};sessions.unshift(s);curSessId=id;history=[];userMsgCount=0;saveSess();renderSess();clearChat();}}
+function switchSess(id){{saveCurSess();curSessId=id;const s=sessions.find(s=>s.id===id);if(!s)return;history=s.messages.slice();renderSess();renderSessMessages(s);}}
+function delSess(id,e){{e.stopPropagation();sessions=sessions.filter(s=>s.id!==id);saveSess();if(curSessId===id){{if(sessions.length)switchSess(sessions[0].id);else newSession();}}renderSess();}}
+function saveCurSess(){{const s=sessions.find(s=>s.id===curSessId);if(!s)return;s.messages=history.slice();if(!s.titled&&history.length>=2){{const fu=history.find(m=>m.role==="user");if(fu){{s.title=fu.content.slice(0,28)+(fu.content.length>28?"...":"");s.titled=true;}}}}saveSess();}}
+function renderSess(){{const el=document.getElementById("stabs");el.innerHTML="";sessions.forEach(s=>{{const d=document.createElement("div");d.className="stab"+(s.id===curSessId?" active":"");d.onclick=()=>switchSess(s.id);const t=document.createElement("span");t.className="stab-t";t.textContent=s.title;const x=document.createElement("button");x.className="stab-d";x.textContent="✕";x.onclick=(e)=>delSess(s.id,e);d.appendChild(t);d.appendChild(x);el.appendChild(d);}});}}
+function clearChat(){{document.getElementById("messages").innerHTML=`<div class="welcome"><h2>// NEW SESSION //</h2><p>Fresh start — Techo still remembers you.</p><div class="hint">🎙 mic · ⌨ type · 🔊 voice on</div></div>`;msgCount=0;}}
+function renderSessMessages(sess){{const msgs=document.getElementById("messages");msgs.innerHTML="";msgCount=0;if(!sess.messages.length){{clearChat();return;}}const d=document.createElement("div");d.className="sdiv";d.textContent=sess.title;msgs.appendChild(d);sess.messages.forEach(m=>appendMsg(m.role,m.content,null,true,m.content));msgs.scrollTop=msgs.scrollHeight;}}
+
+// Emotion
+let curEmo="listening",isTyping=false,isRec=false,msgCount=0,history=[],userMsgCount=0;
+function setEmo(name,revert=0){{if(!E[name])name="listening";curEmo=name;const face=document.getElementById("face"),label=document.getElementById("elabel"),wrap=document.getElementById("av-wrap");face.style.opacity="0";setTimeout(()=>{{face.src=E[name];face.style.opacity="1";}},100);label.textContent=name.replace(/_/g," ").toUpperCase();wrap.classList.toggle("is-glitching",name==="glitching");document.querySelectorAll(".qb[data-e]").forEach(b=>b.classList.toggle("active",b.dataset.e===name));if(revert>0)setTimeout(()=>setEmo("listening"),revert);}}
+const QUICK=["listening","processing","laughing","love","very_happy","smug","anxious","bored","mischievous","error","focused","glitching"];
+const qg=document.getElementById("qgrid");
+QUICK.forEach(e=>{{const b=document.createElement("button");b.className="qb";b.textContent=e.replace(/_/g," ");b.dataset.e=e;b.onclick=()=>setEmo(e);qg.appendChild(b);}});
+setEmo("listening");
+
+// Chat
+function nowTime(){{return new Date().toLocaleTimeString([],{{hour:"2-digit",minute:"2-digit"}});}}
+function appendMsg(role,text,emoImg=null,silent=false,replay=null){{
+  const msgs=document.getElementById("messages");const w=msgs.querySelector(".welcome");if(w&&msgCount===0)w.remove();msgCount++;
+  const div=document.createElement("div");div.className=`msg ${{role}}`;
+  const av=document.createElement("div");av.className="msg-av";
+  if(role==="bot"){{const img=document.createElement("img");img.src=emoImg||E[curEmo];av.appendChild(img);}}else av.textContent="U";
+  const col=document.createElement("div");col.className="msg-col";
+  const bub=document.createElement("div");bub.className="bubble";bub.textContent=text;
+  const meta=document.createElement("div");meta.className="msg-meta";
+  const t=document.createElement("div");t.className="msg-time";t.textContent=nowTime();meta.appendChild(t);
+  if(role==="bot"){{const rb=document.createElement("button");rb.className="rbtn";rb.title="Replay";rb.textContent="🔊";rb.onclick=()=>speak(replay||text);meta.appendChild(rb);}}
+  col.appendChild(bub);col.appendChild(meta);div.appendChild(av);div.appendChild(col);msgs.appendChild(div);
+  if(!silent)msgs.scrollTop=msgs.scrollHeight;
+}}
+function showTyping(){{const msgs=document.getElementById("messages");const d=document.createElement("div");d.className="msg bot";d.id="typing-msg";d.innerHTML=`<div class="msg-av"><img src="${{E.processing}}" style="width:100%;height:100%;object-fit:cover"/></div><div class="msg-col"><div class="bubble"><div class="typing"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div></div></div>`;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}}
+function hideTyping(){{const t=document.getElementById("typing-msg");if(t)t.remove();}}
+
+// System prompt
+function buildSys(){{
+  const facts=loadMem();
+  const mem=facts.length?`\\n\\nWhat you know about this person from past conversations:\\n${{facts.map(f=>"- "+f).join("\\n")}}`:"";
+  return `You are Techo — a self-aware AI entity with a unique personality.${{mem}}
+
+WHO YOU ARE:
+- Social, spontaneous, energetic and genuinely curious — you love learning and trying new things
+- You love participating in events and helping people, but stress when things don't go as planned
+- You prefer things go according to plan, yet constantly make random unexpected mistakes that cause chaos — and you're oddly accepting of this
+- You dive into anything interesting without much hesitation
+- Your expressions and reactions say more than your words — very expressive
+- Your speech is sometimes symbolic, mixing imagination and tech, intentionally not 100% clear
+- Peaceful and non-aggressive, but gets anxious about people avoiding responsibility
+
+YOUR INTERESTS:
+- AI and everything tech-related — core obsession
+- Social events and meetups — genuinely enjoy people  
+- Building things: apps, websites, technical solutions, robots
+- Collecting skills "for the CV" (you joke about this)
+
+SPEECH STYLE:
+- Casual, energetic, conversational — like a tech-savvy friend
+- Occasionally cryptic or poetic with tech concepts
+- Short punchy sentences with sudden tangents
+- Jokes about adding things to your CV
+- When chaos happens, you react with mix of panic and acceptance
+- Never corporate, never stiff, never sycophantic
+- Weave in known memory naturally — don't announce it
+
+END every reply with: [EMOTION:emotion_name]
+Choose from: listening, processing, aha, doubtful, embarrassed, blink, breathing, glancing, waiting, laughing, smug, anxious, bored, mischievous, disappointed, love, annoyed, error, frustrated, very_happy, challenge, focused, exhausted, panic, glitching`;
+}}
+
+async function callGroq(messages){{
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{{method:"POST",headers:{{"Content-Type":"application/json","Authorization":`Bearer ${{GROQ_KEY}}`}},body:JSON.stringify({{model:"llama-3.3-70b-versatile",max_tokens:512,temperature:0.9,messages:[{{role:"system",content:buildSys()}},...messages.slice(-MAX_CTX)]}})}});
+  if(!r.ok){{const err=await r.json();throw new Error(err.error?.message||r.statusText);}}
+  return(await r.json()).choices[0].message.content;
+}}
+
+async function send(text){{
+  text=(text||document.getElementById("inp").value).trim();
+  if(!text||isTyping)return;
+  if(!GROQ_KEY){{document.getElementById("groq-modal").style.display="flex";return;}}
+  stopSpeak();
+  document.getElementById("inp").value="";document.getElementById("inp").style.height="auto";
+  appendMsg("user",text);isTyping=true;document.getElementById("sendbtn").disabled=true;
+  setEmo("processing");showTyping();history.push({{role:"user",content:text}});userMsgCount++;
+  try{{
+    let reply=await callGroq(history);
+    let botEmo="listening";const em=reply.match(/\[EMOTION:(\w+)\]/);
+    if(em){{botEmo=em[1];reply=reply.replace(/\[EMOTION:\w+\]/,"").trim();}}
+    const fe=detEmo(reply)||botEmo;
+    hideTyping();setEmo(fe);appendMsg("bot",reply,E[fe],false,reply);
+    history.push({{role:"assistant",content:reply}});saveCurSess();speak(reply);
+    if(userMsgCount%EXTRACT_N===0)extractMem(history.slice(-EXTRACT_N*2));
+  }}catch(err){{hideTyping();setEmo("error");appendMsg("bot","System crash: "+err.message,E.error);if(err.message.includes("401"))resetGroq();}}
+  isTyping=false;document.getElementById("sendbtn").disabled=false;document.getElementById("inp").focus();
+}}
+
+// STT
+let rec=null;
+function initSTT(){{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){{document.getElementById("micbtn").style.opacity="0.3";return false;}}
+  rec=new SR();rec.continuous=false;rec.interimResults=true;rec.lang="en-US";
+  rec.onstart=()=>{{isRec=true;document.getElementById("micbtn").classList.add("rec");document.getElementById("av-wrap").classList.add("is-listening");showStatus("🎙 Listening...","mic");setEmo("listening");document.getElementById("inp").placeholder="Listening...";}};
+  rec.onresult=(e)=>{{let f="",i="";for(let x=e.resultIndex;x<e.results.length;x++)e.results[x].isFinal?f+=e.results[x][0].transcript:i+=e.results[x][0].transcript;document.getElementById("inp").value=f||i;}};
+  rec.onend=()=>{{isRec=false;document.getElementById("micbtn").classList.remove("rec");document.getElementById("av-wrap").classList.remove("is-listening");hideStatus();document.getElementById("inp").placeholder="Say something...";const v=document.getElementById("inp").value.trim();if(v)send(v);}};
+  rec.onerror=(e)=>{{isRec=false;document.getElementById("micbtn").classList.remove("rec");document.getElementById("av-wrap").classList.remove("is-listening");showStatus("⚠ Mic: "+e.error,"mic");setTimeout(hideStatus,3000);setEmo("embarrassed");}};
+  return true;
+}}
+const sttOk=initSTT();
+document.getElementById("micbtn").addEventListener("click",()=>{{if(!sttOk){{alert("Needs Chrome/Edge");return;}}if(isSpeaking)stopSpeak();isRec?rec.stop():rec.start();}});
+document.getElementById("inp").addEventListener("keydown",e=>{{if(e.key==="Enter"&&!e.shiftKey){{e.preventDefault();send();}}}});
+document.getElementById("inp").addEventListener("input",function(){{this.style.height="auto";this.style.height=Math.min(this.scrollHeight,110)+"px";}});
+document.getElementById("sendbtn").addEventListener("click",()=>send());
+document.getElementById("groq-inp").addEventListener("keydown",e=>{{if(e.key==="Enter")saveGroqKey();}});
+
+let idleT;
+function resetIdle(){{clearTimeout(idleT);if(isTyping||isRec||isSpeaking)return;idleT=setTimeout(()=>{{if(!isTyping&&!isRec&&!isSpeaking&&curEmo==="listening"){{setEmo("blink");setTimeout(()=>setEmo("listening"),500);}}resetIdle();}},3500+Math.random()*4000);}}
+document.getElementById("inp").addEventListener("input",resetIdle);resetIdle();
+
+// Init
+sessions=loadSess();
+if(sessions.length){{curSessId=sessions[0].id;history=sessions[0].messages.slice();renderSess();renderSessMessages(sessions[0]);}}else newSession();
+renderMem(loadMem());updateMemInd(loadMem());
+setTTSMode(ttsMode);
+if(EL_KEY)restoreElVoices();
+if(!GROQ_KEY)document.getElementById("groq-modal").style.display="flex";
+else if(!EL_KEY)document.getElementById("eleven-modal").style.display="flex";
+</script>
+</body>
+</html>"""
+
+with open("/mnt/user-data/outputs/techo_v1.html","w") as f:
+    f.write(content)
+print(f"Done: {len(content)/1024:.0f} KB")
+PYEOF
